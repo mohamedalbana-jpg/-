@@ -1,0 +1,14 @@
+{
+  "name": "ai-agency-office",
+  "version": "1.1.0",
+  "description": "Visual autonomous AI agency office",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js",
+    "daily-brief": "node -e \"require('./engine/orchestrator').runDailyBrief().then(() => process.exit(0))\"",
+    "sunday-retro": "node -e \"require('./engine/orchestrator').runSundayRetro().then(() => process.exit(0))\"",
+    "run-wave": "node -e \"require('./engine/orchestrator').runFullWorkWave({fastMode:false}).then(() => process.exit(0))\""
+  },
+  "license": "MIT"
+}

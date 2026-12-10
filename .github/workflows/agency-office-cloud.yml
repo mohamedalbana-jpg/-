@@ -1,0 +1,47 @@
+name: Agency Office Cloud Cycle
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "*/30 * * * *"
+
+permissions:
+  contents: write
+
+jobs:
+  run-office-cycle:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Run real trend and skill cycle
+        working-directory: ai-agency-office
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          AGENCY_NICHE: AI Automation
+          TARGET_LANGUAGE: ar
+        run: node -e "require('./engine/orchestrator').runFullWorkWave({fastMode:true}).then(() => process.exit(0)).catch((e)=>{console.error(e);process.exit(1)})"
+
+      - name: Generate daily action brief when due
+        working-directory: ai-agency-office
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+        run: node -e "require('./engine/orchestrator').runDailyBrief().then(() => process.exit(0)).catch((e)=>{console.error(e);process.exit(1)})"
+
+      - name: Save generated work to repository
+        run: |
+          git config user.name "agency-office-bot"
+          git config user.email "223556219+Copilot@users.noreply.github.com"
+          git add ai-agency-office/workspace ai-agency-office/data 2>/dev/null || true
+          git diff --cached --quiet && exit 0
+          git commit -m "chore: update agency office cloud cycle [skip ci]"
+          git push

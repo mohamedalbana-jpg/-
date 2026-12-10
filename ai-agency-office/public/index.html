@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f8f7">
+  <title>مكتب الوكالة الذكية</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar" aria-label="التنقل الرئيسي">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">A</span>
+        <div>
+          <strong>وكالة الذكاء</strong>
+          <small>غرفة العمليات</small>
+        </div>
+      </div>
+      <nav class="nav">
+        <button class="nav-item active" data-section="office">المكتب</button>
+        <button class="nav-item" data-section="deliverables">التسليمات</button>
+        <button class="nav-item" data-section="briefings">التقارير</button>
+        <button class="nav-item" data-section="sales">العملاء</button>
+        <button class="nav-item" data-section="github">مطورو GitHub</button>
+        <button class="nav-item" data-section="youtube">مونتاج YouTube</button>
+        <a class="nav-item presentation-link" href="/presentation.html" target="_blank" rel="noopener">عرض تقديمي</a>
+        <button class="nav-item" data-section="settings">الإعدادات</button>
+      </nav>
+      <div class="provider-card">
+        <span>مزود الذكاء</span>
+        <strong id="providerName">تجريبي</strong>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div>
+          <p class="kicker">مكتب مستقل</p>
+          <h1 id="pageTitle">غرفة العمل</h1>
+        </div>
+        <div class="top-actions">
+          <span class="status" id="officeStatus"><i></i> جاهز</span>
+          <button class="button button-primary" id="startWave">بدء موجة العمل</button>
+        </div>
+      </header>
+
+      <section class="content-section active" id="section-office">
+        <div class="metrics" aria-label="ملخص المكتب">
+          <article class="metric">
+            <span>الموجات المنفذة</span>
+            <strong id="waveCount">0</strong>
+          </article>
+          <article class="metric">
+            <span>نقاط الخبرة</span>
+            <strong id="xpCount">0 XP</strong>
+          </article>
+          <article class="metric">
+            <span>الموظفون النشطون</span>
+            <strong id="activeCount">0/15</strong>
+          </article>
+          <article class="metric metric-dark">
+            <span>آخر موجة</span>
+            <strong id="lastWave">لا توجد</strong>
+          </article>
+        </div>
+
+        <div class="office-layout">
+          <section class="desks-panel">
+            <div class="panel-heading">
+              <div>
+                <p class="kicker">فريق متعدد الأقسام</p>
+                <h2>مكاتب الفريق</h2>
+              </div>
+              <label class="switch">
+                <input type="checkbox" id="autopilotToggle">
+                <span>القيادة الذاتية</span>
+              </label>
+            </div>
+            <div class="desk-grid" id="deskGrid">
+              <div class="skeleton-grid" aria-label="جارٍ تحميل المكاتب">
+                <i></i><i></i><i></i><i></i><i></i><i></i>
+              </div>
+            </div>
+          </section>
+
+          <aside class="activity-panel">
+            <div class="panel-heading">
+              <h2>سجل الأحداث</h2>
+            </div>
+            <div class="activity-list" id="activityList">
+              <p class="empty-state">سيظهر النشاط هنا عند بدء العمل.</p>
+            </div>
+          </aside>
+        </div>
+
+        <div class="quick-actions" aria-label="إجراءات سريعة">
+          <button class="text-button" id="dailyBrief">إنشاء ملخص الصباح</button>
+          <button class="text-button" id="sundayRetro">إنشاء اجتماع الأحد</button>
+          <button class="text-button" id="hrReview">مراجعة التوظيف</button>
+        </div>
+        <section class="approval-card" id="approvalCard" aria-live="polite">
+          <div>
+            <p class="kicker">مراجعة بشرية</p>
+            <h2 id="approvalTitle">لا توجد مسودة بانتظار الاعتماد</h2>
+            <p id="approvalFiles"></p>
+          </div>
+          <button class="button button-primary" id="approveReel" type="button" disabled>اعتماد التسليم</button>
+        </section>
+      </section>
+
+      <section class="content-section" id="section-deliverables">
+        <div class="panel-heading">
+          <div><p class="kicker">صندوق المدير</p><h2>التسليمات</h2></div>
+        </div>
+        <div class="file-list" id="deliverablesList"></div>
+      </section>
+
+      <section class="content-section" id="section-briefings">
+        <div class="panel-heading">
+          <div><p class="kicker">المستندات الأسبوعية</p><h2>التقارير</h2></div>
+        </div>
+        <div class="file-list" id="briefingsList"></div>
+      </section>
+
+      <section class="content-section" id="section-sales">
+        <div class="panel-heading">
+          <div><p class="kicker">اكتساب العملاء</p><h2>سير عمل المبيعات</h2></div>
+        </div>
+        <div class="metrics" id="profitMetrics">
+          <article class="metric"><span>فرص جديدة</span><strong id="leadCount">0</strong></article>
+          <article class="metric"><span>عروض مرسلة</span><strong id="proposalCount">0</strong></article>
+          <article class="metric"><span>عملاء مؤكدون</span><strong id="clientCount">0</strong></article>
+          <article class="metric metric-dark"><span>تحصيل مؤكد</span><strong id="paidTotal">0 EGP</strong></article>
+        </div>
+        <form class="settings-form" id="leadForm">
+          <label>
+            <span>اسم صاحب القرار</span>
+            <input name="name" required placeholder="اسم الشخص">
+          </label>
+          <label>
+            <span>اسم الشركة أو المكتب</span>
+            <input name="business" required placeholder="مثال: مكتب النخبة العقارية">
+          </label>
+          <label>
+            <span>المجال</span>
+            <select name="niche">
+              <option value="عقارات">عقارات</option>
+              <option value="مطاعم">مطاعم</option>
+              <option value="عيادات">عيادات</option>
+              <option value="تجارة إلكترونية">تجارة إلكترونية</option>
+              <option value="خدمات محلية">خدمات محلية</option>
+            </select>
+          </label>
+          <label>
+            <span>رقم واتساب</span>
+            <input name="phone" inputmode="tel" placeholder="+20...">
+          </label>
+          <label>
+            <span>المدينة</span>
+            <input name="city" placeholder="القاهرة">
+          </label>
+          <label>
+            <span>ضعف واضح في التسويق</span>
+            <input name="weakPoint" placeholder="لا توجد ريلز أو الفيديوهات غير ثابتة">
+          </label>
+          <div class="form-actions">
+            <button class="button button-primary" type="submit">إضافة عميل محتمل</button>
+          </div>
+        </form>
+        <div class="lead-list" id="leadList"></div>
+      </section>
+
+      <section class="content-section" id="section-github">
+        <div class="panel-heading">
+          <div><p class="kicker">قيمة الكود</p><h2>فريق التطوير على GitHub</h2></div>
+        </div>
+        <form class="settings-form" id="githubTaskForm">
+          <label>
+            <span>عنوان المهمة</span>
+            <input name="title" required placeholder="تحسين صفحة التسليم">
+          </label>
+          <label>
+            <span>وصف التنفيذ المطلوب</span>
+            <input name="prompt" required placeholder="أضف ميزة وسخّر Pull Request للمراجعة">
+          </label>
+          <div class="form-actions">
+            <button class="button button-primary" type="submit">إنشاء Issue لتكليف Copilot</button>
+          </div>
+        </form>
+        <div class="lead-list" id="githubTaskList"></div>
+      </section>
+
+      <section class="content-section" id="section-youtube">
+        <div class="panel-heading">
+          <div><p class="kicker">محتوى القناة</p><h2>استيراد ومونتاج فيديواتك</h2></div>
+        </div>
+        <form class="settings-form" id="youtubeImportForm">
+          <label>
+            <span>رابط فيديو من قناتك على YouTube</span>
+            <input name="url" type="url" required placeholder="https://youtube.com/watch?v=...">
+          </label>
+          <label>
+            <span>عنوان الريل</span>
+            <input name="title" required placeholder="أقوى 3 أدوات AI هذا الأسبوع">
+          </label>
+          <div class="form-actions">
+            <button class="button button-primary" type="submit">استيراد وإنشاء نسخة رأسية</button>
+          </div>
+        </form>
+        <div class="lead-list" id="youtubeImportResult"></div>
+      </section>
+
+      <section class="content-section" id="section-settings">
+        <div class="panel-heading">
+          <div><p class="kicker">الإشعارات</p><h2>إعدادات القنوات</h2></div>
+        </div>
+        <form class="settings-form" id="settingsForm">
+          <label>
+            <span>واتساب برابط المعاينة</span>
+            <input name="link" type="url" placeholder="https://wa.me/...">
+          </label>
+          <label>
+            <span>رقم واتساب CallMeBot</span>
+            <input name="phone" type="text" inputmode="tel" placeholder="+201000000000">
+          </label>
+          <label>
+            <span>مفتاح CallMeBot</span>
+            <input name="apiKey" type="password" autocomplete="off">
+          </label>
+          <label>
+            <span>معرف دردشة تيليجرام</span>
+            <input name="telegramChatId" type="text" placeholder="123456789">
+          </label>
+          <label>
+            <span>رابط Discord</span>
+            <input name="discordWebhook" type="url" placeholder="https://discord.com/api/webhooks/...">
+          </label>
+          <label>
+            <span>موضوع ntfy</span>
+            <input name="ntfyTopic" type="text" placeholder="office-alerts">
+          </label>
+          <div class="form-actions">
+            <button class="button button-primary" type="submit">حفظ الإعدادات</button>
+            <button class="button" type="button" id="testNotifications">اختبار الإشعارات</button>
+          </div>
+        </form>
+      </section>
+    </main>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="/app.js"></script>
+</body>
+</html>
