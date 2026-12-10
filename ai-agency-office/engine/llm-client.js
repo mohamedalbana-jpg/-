@@ -1,6 +1,7 @@
 const PROVIDER_ORDER = ['gemini', 'groq', 'github'];
 
 function getActiveProvider() {
+  if (process.env.OPENAI_API_KEY) return { id: 'openai', name: 'OpenAI' };
   if (process.env.GEMINI_API_KEY) return { id: 'gemini', name: 'Google Gemini' };
   if (process.env.GROQ_API_KEY) return { id: 'groq', name: 'Groq' };
   if (process.env.OPENROUTER_API_KEY) return { id: 'openrouter', name: 'OpenRouter' };
@@ -10,6 +11,7 @@ function getActiveProvider() {
 
 async function complete(prompt) {
   const attempts = [];
+  if (process.env.OPENAI_API_KEY) attempts.push(() => completeOpenAI(prompt));
   if (process.env.GEMINI_API_KEY) attempts.push(() => completeGemini(prompt));
   if (process.env.GROQ_API_KEY) attempts.push(() => completeOpenAiCompatible(prompt, 'https://api.groq.com/openai/v1/chat/completions', process.env.GROQ_API_KEY, process.env.GROQ_MODEL || 'llama-3.3-70b-versatile'));
   if (process.env.OPENROUTER_API_KEY) attempts.push(() => completeOpenAiCompatible(prompt, 'https://openrouter.ai/api/v1/chat/completions', process.env.OPENROUTER_API_KEY, process.env.OPENROUTER_MODEL || 'openrouter/free'));
@@ -32,6 +34,26 @@ async function complete(prompt) {
     console.error(`All configured AI providers failed: ${errors.join(' | ')}`);
   }
   return demoComplete(prompt);
+}
+
+async function completeOpenAI(prompt) {
+  const response = await fetch('https://api.openai.com/v1/chat/completions', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${process.env.OPENAI_API_KEY}`
+    },
+    body: JSON.stringify({
+      model: process.env.OPENAI_MODEL || 'gpt-5.4-mini',
+      messages: [
+        { role: 'system', content: 'أنت مدير تنفيذي لمكتب وكالة ذكاء اصطناعي عربي. أجب بإيجاز وعملياً.' },
+        { role: 'user', content: prompt }
+      ]
+    })
+  });
+  if (!response.ok) throw new Error(`OpenAI request failed: ${response.status}`);
+  const data = await response.json();
+  return data.choices?.[0]?.message?.content || '';
 }
 
 async function completeGemini(prompt) {
