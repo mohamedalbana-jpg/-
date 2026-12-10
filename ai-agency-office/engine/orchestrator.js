@@ -124,7 +124,9 @@ function loadState() {
       const old = oldByCode.get(oldCode) || (aliasCode ? oldByCode.get(aliasCode) : null);
       return {
         ...employee,
-        status: old?.status === 'complete' ? 'complete' : 'available',
+        status: old?.status === 'complete'
+          ? 'complete'
+          : running && old?.status === 'working' ? 'working' : 'available',
         xp: old?.xp || 0,
         level: old?.level || 1,
         tasks: old?.tasks || 0,
@@ -132,7 +134,7 @@ function loadState() {
         skillXp: old?.skillXp || 0,
         mastery: old?.mastery || 0,
         avatarUnlocked: old?.avatarUnlocked || false,
-        currentTask: old?.currentTask || '',
+        currentTask: running && old?.status === 'working' ? old.currentTask || '' : '',
         lastDelivery: old?.lastDelivery || ''
       };
     });
@@ -200,6 +202,8 @@ function readSettings() {
   catch { return {}; }
 }
 
+autoPilot = Boolean(readSettings().autoPilotEnabled);
+
 function writeSettings(settings) {
   ensureDirs();
   fs.writeFileSync(SETTINGS_PATH, JSON.stringify(settings, null, 2));
@@ -242,9 +246,38 @@ async function runFullWorkWave({ fastMode = false } = {}) {
   emit({ type: 'wave_start', title: 'بدأت موجة العمل', time: new Date().toISOString() });
 
   try {
+    const researcher = state.employees.find((employee) => employee.code === 'RS1');
+    if (researcher) {
+      researcher.status = 'working';
+      researcher.currentTask = 'يجمع اتجاهات السوق والمهارات';
+      saveState(state);
+      emit({
+        type: 'desk_update',
+        employeeId: researcher.id,
+        status: 'working',
+        title: `${researcher.name}: ${researcher.currentTask}`,
+        summary: researcher.currentTask,
+        time: new Date().toISOString()
+      });
+    }
+
     const trends = await realTools.collectTrends();
     const skills = await realTools.discoverSkills();
     realTools.saveDiscoveredSkills(skills);
+
+    if (researcher) {
+      researcher.status = 'available';
+      researcher.currentTask = '';
+      saveState(state);
+      emit({
+        type: 'desk_update',
+        employeeId: researcher.id,
+        status: 'available',
+        title: `${researcher.name}: انتهى جمع المصادر`,
+        summary: 'ينتظر دوره التالي في موجة العمل',
+        time: new Date().toISOString()
+      });
+    }
 
     const trendSummary = [
       'Hacker News:',
@@ -252,6 +285,21 @@ async function runFullWorkWave({ fastMode = false } = {}) {
       'GitHub:',
       ...trends.github.map((repo) => `- ${repo.name}: ${repo.description} ${repo.url}`)
     ].join('\n');
+
+    const director = state.employees.find((employee) => employee.code === 'CEO');
+    if (director) {
+      director.status = 'working';
+      director.currentTask = 'يحلل الاتجاهات ويضع خطة توزيع المهام';
+      saveState(state);
+      emit({
+        type: 'desk_update',
+        employeeId: director.id,
+        status: 'working',
+        title: `${director.name}: ${director.currentTask}`,
+        summary: director.currentTask,
+        time: new Date().toISOString()
+      });
+    }
 
     const aiPlan = await complete(`ضع خطة عمل يومية عملية لمجال "${process.env.AGENCY_NICHE || 'أتمتة الذكاء الاصطناعي'}". استخدم هذه البيانات الحية فقط ولا تخترع نتائج:\n${trendSummary}\nوزع مهاماً محددة قابلة للتسليم بين: صياد الترندات، كاتب السكريبت، الكاتب، المصمم، منتج الفيديو، محرر الفيديو، مطور الويب، SEO، الإعلانات، المبيعات، الدعم، التحليل، العمليات، وصياد المهارات.`);
     const waveDeliverables = [];
@@ -552,6 +600,9 @@ async function sendTestNotifications() {
 
 function setAutoPilot(enabled) {
   autoPilot = Boolean(enabled);
+  const settings = readSettings();
+  settings.autoPilotEnabled = autoPilot;
+  writeSettings(settings);
   emit({ type: 'autopilot', enabled: autoPilot, time: new Date().toISOString() });
   return autoPilot;
 }
