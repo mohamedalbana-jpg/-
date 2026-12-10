@@ -37,7 +37,7 @@
       <header class="topbar">
         <div>
           <p class="kicker">مكتب مستقل</p>
-          <h1 id="pageTitle">غرفة العمل</h1>
+          <h1 id="pageTitle">المكتب الحي</h1>
         </div>
         <div class="top-actions">
           <span class="status" id="officeStatus"><i></i> جاهز</span>
@@ -45,10 +45,14 @@
         </div>
       </header>
 
+      <aside class="mode-notice" id="modeNotice" hidden role="status">
+        وضع تجريبي: جمع الاتجاهات من المصادر العامة حقيقي، لكن توليد المهام بالذكاء الاصطناعي يحتاج مزودًا متصلًا.
+      </aside>
+
       <section class="content-section active" id="section-office">
         <div class="metrics" aria-label="ملخص المكتب">
           <article class="metric">
-            <span>الموجات المنفذة</span>
+            <span id="waveMetricLabel">الموجات المنفذة</span>
             <strong id="waveCount">0</strong>
           </article>
           <article class="metric">
@@ -69,12 +73,12 @@
           <section class="desks-panel">
             <div class="panel-heading">
               <div>
-                <p class="kicker">فريق متعدد الأقسام</p>
-                <h2>مكاتب الفريق</h2>
+                <p class="kicker">مركز الشركة</p>
+                <h2>أقسام المكتب</h2>
               </div>
               <label class="switch">
                 <input type="checkbox" id="autopilotToggle">
-                <span>القيادة الذاتية</span>
+                <span id="autopilotLabel">القيادة الذاتية</span>
               </label>
             </div>
             <div class="desk-grid" id="deskGrid">

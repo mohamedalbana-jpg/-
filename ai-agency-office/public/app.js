@@ -33,7 +33,7 @@ function escapeHtml(value) {
   }[char]));
 }
 
-function renderDeskGrid(employees) {
+function renderDeskGrid(employees, demoMode) {
   const grid = document.getElementById('deskGrid');
   if (!employees?.length) {
     grid.innerHTML = '<p class="empty-state">لا توجد بيانات موظفين متاحة.</p>';
@@ -53,17 +53,24 @@ function renderDeskGrid(employees) {
   };
   const employeeCard = (employee) => {
     const status = employee.status || 'available';
-    const activity = status === 'working'
+    const activity = demoMode
+      ? status === 'working'
+        ? `عرض تجريبي: ${employee.currentTask || 'مهمة نموذجية'}`
+        : status === 'complete'
+          ? `مخرج تجريبي: ${employee.lastDelivery || 'لا يوجد ملف إنتاج فعلي'}`
+          : 'بانتظار ربط مزود ذكاء اصطناعي'
+      : status === 'working'
       ? employee.currentTask || 'ينفذ المهمة الحالية'
       : status === 'complete'
         ? employee.lastDelivery ? `سلّم: ${employee.lastDelivery}` : 'أنجز آخر مهمة'
         : 'جاهز لاستلام المهمة التالية';
+    const visibleStatus = demoMode && status === 'complete' ? 'قالب' : statusLabels[status] || 'جاهز';
     const safeId = escapeHtml(employee.id);
     return `
       <article class="employee-pod ${escapeHtml(status)}" data-employee="${safeId}" title="${escapeHtml(activity)}">
         <div class="pod-topline">
           <span class="desk-code">${escapeHtml(employee.code)}</span>
-          <span class="employee-state"><i class="desk-light"></i>${statusLabels[status] || 'جاهز'}</span>
+          <span class="employee-state"><i class="desk-light"></i>${visibleStatus}</span>
         </div>
         <div class="workstation">
           <div class="employee-sprite" aria-hidden="true">
@@ -166,13 +173,17 @@ function renderGithubTasks(tasks) {
 function renderState(payload) {
   const state = payload.state;
   const employees = state.employees || [];
+  const demoMode = payload.provider?.id === 'demo';
   document.getElementById('providerName').textContent = payload.provider?.name || 'تجريبي';
+  document.getElementById('modeNotice').hidden = !demoMode;
+  document.getElementById('waveMetricLabel').textContent = demoMode ? 'دورات تجريبية' : 'موجات العمل';
+  document.getElementById('autopilotLabel').textContent = demoMode ? 'تشغيل تلقائي تجريبي' : 'القيادة الذاتية';
   document.getElementById('waveCount').textContent = state.waveCount || 0;
   document.getElementById('xpCount').textContent = `${state.xp || 0} XP`;
   document.getElementById('activeCount').textContent = `${employees.filter((item) => item.status === 'working').length}/${employees.length || 15}`;
   document.getElementById('lastWave').textContent = formatDate(state.lastWave);
   document.getElementById('autopilotToggle').checked = Boolean(payload.autoPilotEnabled);
-  renderDeskGrid(employees);
+  renderDeskGrid(employees, demoMode);
   renderActivity(state.recentEvents);
   renderFiles('deliverablesList', payload.deliverables, 'لا توجد تسليمات بعد.');
   renderFiles('briefingsList', payload.briefings, 'لا توجد تقارير بعد.');
