@@ -1,6 +1,7 @@
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
 const { URL } = require('url');
 
 function loadEnv() {
@@ -100,9 +101,37 @@ function readJsonBody(req) {
   });
 }
 
+function isAuthorized(req) {
+  const match = /^Basic ([A-Za-z0-9+/]+={0,2})$/i.exec(req.headers.authorization || '');
+  if (!match) return false;
+  const provided = Buffer.from(match[1], 'base64');
+  const expected = Buffer.from(`${process.env.OFFICE_USERNAME || 'admin'}:${process.env.OFFICE_PASSWORD}`);
+  return provided.length === expected.length && crypto.timingSafeEqual(provided, expected);
+}
+
+function sendUnauthorized(res) {
+  res.writeHead(401, {
+    'WWW-Authenticate': 'Basic realm="AI Agency Office", charset="UTF-8"',
+    'Cache-Control': 'no-store',
+    'Content-Type': 'text/plain; charset=utf-8'
+  });
+  res.end('Authentication required');
+}
+
 const server = http.createServer(async (req, res) => {
   const parsed = new URL(req.url, `http://localhost:${PORT}`);
   const pathname = parsed.pathname;
+
+  if (process.env.NODE_ENV === 'production') {
+    if (!process.env.OFFICE_PASSWORD) {
+      return sendJson(res, 503, { ok: false, message: 'Set OFFICE_PASSWORD before production use.' });
+    }
+    if (String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim() !== 'https') {
+      res.writeHead(426, { 'Content-Type': 'text/plain; charset=utf-8' });
+      return res.end('HTTPS is required');
+    }
+  }
+  if (process.env.OFFICE_PASSWORD && !isAuthorized(req)) return sendUnauthorized(res);
 
   if (pathname === '/api/events' && req.method === 'GET') {
     res.writeHead(200, {
@@ -342,7 +371,10 @@ setInterval(() => {
   runFullWorkWave({ fastMode: false }).catch(console.error);
 }, 60_000);
 
-server.listen(PORT, () => {
+const onListening = () => {
   console.log(`AI Agency Office is live at http://localhost:${PORT}`);
   console.log(`Provider: ${getActiveProvider().name}`);
-});
+};
+
+if (process.env.NODE_ENV === 'production') server.listen(PORT, '127.0.0.1', onListening);
+else server.listen(PORT, onListening);
