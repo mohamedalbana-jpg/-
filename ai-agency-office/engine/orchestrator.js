@@ -89,6 +89,8 @@ function initialState() {
       skillXp: 0,
       mastery: 0,
       avatarUnlocked: false,
+      currentTask: '',
+      lastDelivery: '',
       status: 'available',
       xp: 0,
       level: 1,
@@ -129,7 +131,9 @@ function loadState() {
         skillName: old?.skillName || employee.skillName,
         skillXp: old?.skillXp || 0,
         mastery: old?.mastery || 0,
-        avatarUnlocked: old?.avatarUnlocked || false
+        avatarUnlocked: old?.avatarUnlocked || false,
+        currentTask: old?.currentTask || '',
+        lastDelivery: old?.lastDelivery || ''
       };
     });
     fs.writeFileSync(STATE_PATH, JSON.stringify(state, null, 2));
@@ -160,6 +164,33 @@ function safeRoleName(value) {
     .replace(/-+/g, '-')
     .replace(/^-|-$/g, '')
     .slice(0, 40);
+}
+
+function getTaskSummary(employee) {
+  const taskByCode = {
+    CEO: 'يراجع نتائج الأقسام ويحدد أولوية التنفيذ',
+    COO: 'ينسق تدفق العمل والتسليم بين الأقسام',
+    PMO: 'يتابع تقدم المهام والموعد المتوقع',
+    TRENDS: 'يجمع اتجاهات السوق من مصادر مباشرة',
+    SCRIPT: 'يكتب مسودة فيديو قابلة للتصوير',
+    COPY: 'يجهز نسخة محتوى للنشر',
+    DESIGN: 'يبني موجز الهوية البصرية للمهمة',
+    PRODUCER: 'يجهز خطة تصوير وصوت للفيديو',
+    EDITOR: 'يراجع ترتيب المشاهد والإيقاع',
+    WEB: 'ينتج ملف واجهة ويب أولي',
+    SEO: 'يحلل فرص الكلمات وظهور المحتوى',
+    ADS: 'يصمم تجربة إعلانية قابلة للقياس',
+    SALES: 'يجهز رسالة متابعة وعرض خدمة',
+    SUPPORT: 'ينظم ردود خدمة العملاء',
+    DATA: 'يراجع البيانات والأخطاء التشغيلية',
+    OPS: 'يدقق قائمة إجراءات التسليم',
+    SKILL: 'يبحث عن مهارات عامة مناسبة للدور'
+  };
+  if (taskByCode[employee.code]) return taskByCode[employee.code];
+  if (employee.department === 'الإنتاج والفيديو') return `ينفذ جزءاً من تجهيز الفيديو: ${employee.role}`;
+  if (employee.department === 'التقنية والهندسة') return `ينفذ مهمة هندسية: ${employee.role}`;
+  if (employee.department === 'الإبداع والمحتوى') return `يجهز أصل محتوى: ${employee.role}`;
+  return `ينفذ مهمة القسم: ${employee.role}`;
 }
 
 function readSettings() {
@@ -227,8 +258,16 @@ async function runFullWorkWave({ fastMode = false } = {}) {
 
     for (const employee of state.employees) {
       employee.status = 'working';
+      employee.currentTask = getTaskSummary(employee);
       saveState(state);
-      emit({ type: 'desk_update', employeeId: employee.id, status: 'working', title: `${employee.name} يعمل على مهمته`, time: new Date().toISOString() });
+      emit({
+        type: 'desk_update',
+        employeeId: employee.id,
+        status: 'working',
+        title: `${employee.name}: ${employee.currentTask}`,
+        summary: employee.currentTask,
+        time: new Date().toISOString()
+      });
       await new Promise((resolve) => setTimeout(resolve, fastMode ? 40 : 180));
 
       let roleOutput = '';
@@ -304,15 +343,29 @@ async function runFullWorkWave({ fastMode = false } = {}) {
       if (employee.code !== 'TRENDS') {
         const result = realTools.writeDeliverable(`${employee.code.toLowerCase()}-${safeRoleName(employee.name)}`, roleOutput, outputExtension);
         waveDeliverables.push(result.fileName);
+        employee.lastDelivery = result.fileName;
+      } else {
+        employee.lastDelivery = waveDeliverables[waveDeliverables.length - 1] || '';
       }
 
       employee.tasks += 1;
       employee.xp += 12;
       employee.level = Math.max(1, Math.floor(employee.xp / 40) + 1);
       employee.status = 'complete';
+      employee.currentTask = '';
       state.xp += 12;
       saveState(state);
-      emit({ type: 'desk_update', employeeId: employee.id, status: 'complete', title: `أنجز ${employee.name} مهمته`, xp: employee.xp, level: employee.level, time: new Date().toISOString() });
+      emit({
+        type: 'desk_update',
+        employeeId: employee.id,
+        status: 'complete',
+        title: `سلّم ${employee.name} مخرج المهمة`,
+        summary: employee.lastDelivery || 'سلّم مخرجات المهمة للقسم',
+        deliverable: employee.lastDelivery,
+        xp: employee.xp,
+        level: employee.level,
+        time: new Date().toISOString()
+      });
     }
 
     const timestamp = new Date().toISOString().replace(/[:.]/g, '-');

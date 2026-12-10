@@ -23,28 +23,71 @@ function formatDate(value) {
   return date.toLocaleString('ar-EG', { dateStyle: 'medium', timeStyle: 'short' });
 }
 
+function escapeHtml(value) {
+  return String(value || '').replace(/[&<>"']/g, (char) => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;'
+  }[char]));
+}
+
 function renderDeskGrid(employees) {
   const grid = document.getElementById('deskGrid');
   if (!employees?.length) {
     grid.innerHTML = '<p class="empty-state">لا توجد بيانات موظفين متاحة.</p>';
     return;
   }
-  grid.innerHTML = employees.map((employee) => {
-    const initials = employee.name.split(' ').map((word) => word[0]).join('').slice(0, 2);
+  const departments = new Map();
+  for (const employee of employees) {
+    const department = employee.department || 'الفريق';
+    if (!departments.has(department)) departments.set(department, []);
+    departments.get(department).push(employee);
+  }
+
+  const statusLabels = {
+    working: 'يعمل الآن',
+    complete: 'سلّم المهمة',
+    available: 'جاهز'
+  };
+  const employeeCard = (employee) => {
+    const status = employee.status || 'available';
+    const activity = status === 'working'
+      ? employee.currentTask || 'ينفذ المهمة الحالية'
+      : status === 'complete'
+        ? employee.lastDelivery ? `سلّم: ${employee.lastDelivery}` : 'أنجز آخر مهمة'
+        : 'جاهز لاستلام المهمة التالية';
+    const safeId = escapeHtml(employee.id);
     return `
-      <article class="desk ${employee.status || 'available'}" data-employee="${employee.id}">
-        <div class="desk-header">
-          <span class="desk-code">${employee.code}</span>
-          <i class="desk-light" aria-label="${employee.status === 'working' ? 'يعمل الآن' : 'متاح'}"></i>
+      <article class="employee-pod ${escapeHtml(status)}" data-employee="${safeId}" title="${escapeHtml(activity)}">
+        <div class="pod-topline">
+          <span class="desk-code">${escapeHtml(employee.code)}</span>
+          <span class="employee-state"><i class="desk-light"></i>${statusLabels[status] || 'جاهز'}</span>
         </div>
-        <div class="desk-avatar">${initials}</div>
-        <strong class="desk-name">${employee.name}</strong>
-        <div class="desk-role">${employee.role}</div>
-        <div class="desk-learning">${employee.skillName || 'مهارة الدور'} <span>${employee.mastery || 0}%</span></div>
-        <div class="desk-mastery"><i style="width:${employee.mastery || 0}%"></i></div>
-        <span class="desk-level">Lv.${employee.level || 1}</span>
+        <div class="workstation">
+          <div class="employee-sprite" aria-hidden="true">
+            <i class="sprite-head"></i><i class="sprite-body"></i><i class="sprite-shadow"></i>
+          </div>
+          <div class="mini-desk"><i></i><i></i><i></i></div>
+          <div class="speech-bubble">${escapeHtml(activity)}</div>
+        </div>
+        <strong class="desk-name">${escapeHtml(employee.name)}</strong>
+        <div class="desk-role">${escapeHtml(employee.role)}</div>
+        <div class="desk-learning"><span>${escapeHtml(employee.skillName || 'مهارة الدور')}</span><span>${employee.mastery || 0}%</span></div>
+        <div class="desk-mastery"><i style="width:${Math.max(0, Math.min(100, Number(employee.mastery) || 0))}%"></i></div>
+        <span class="desk-level">Lv.${Number(employee.level) || 1}</span>
       </article>`;
-  }).join('');
+  };
+
+  grid.innerHTML = [...departments.entries()].map(([department, members], index) => `
+    <section class="department-room room-${index % 6}">
+      <header class="room-header">
+        <div><span class="room-label">قسم ${String(index + 1).padStart(2, '0')}</span><h3>${escapeHtml(department)}</h3></div>
+        <span class="room-count">${members.length} موظفين</span>
+      </header>
+      <div class="room-employees">${members.map(employeeCard).join('')}</div>
+    </section>`).join('');
 }
 
 function renderActivity(events) {
@@ -55,7 +98,8 @@ function renderActivity(events) {
   }
   list.innerHTML = events.slice(0, 14).map((event) => `
     <article class="activity-item">
-      <strong>${event.title || 'حدث جديد'}</strong>
+      <strong>${escapeHtml(event.title || 'حدث جديد')}</strong>
+      ${event.summary ? `<p>${escapeHtml(event.summary)}</p>` : ''}
       <time>${formatDate(event.time)}</time>
     </article>`).join('');
 }
